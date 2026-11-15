@@ -4,12 +4,12 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 SCHEMA = """
-CREATE TABLE IF NOT EXISTS fixtures (
-    source TEXT NOT NULL, match_id TEXT NOT NULL, league TEXT NOT NULL,
-    kickoff_utc TEXT NOT NULL, home TEXT NOT NULL, away TEXT NOT NULL,
-    status TEXT NOT NULL, home_goals INTEGER, away_goals INTEGER,
+CREATE TABLE IF NOT EXISTS results (
+    league TEXT NOT NULL, match_date TEXT NOT NULL, home TEXT NOT NULL, away TEXT NOT NULL,
+    kickoff_utc TEXT, home_goals INTEGER NOT NULL, away_goals INTEGER NOT NULL,
+    home_shots INTEGER, away_shots INTEGER, home_sot INTEGER, away_sot INTEGER,
     fetched_at TEXT NOT NULL,
-    PRIMARY KEY (source, match_id)
+    PRIMARY KEY (league, match_date, home, away)
 );
 CREATE TABLE IF NOT EXISTS closing_odds (
     league TEXT NOT NULL, match_date TEXT NOT NULL, home TEXT NOT NULL, away TEXT NOT NULL,
@@ -21,7 +21,7 @@ CREATE TABLE IF NOT EXISTS closing_odds (
 CREATE TABLE IF NOT EXISTS kalshi_markets (
     ticker TEXT PRIMARY KEY, event_ticker TEXT NOT NULL, league TEXT NOT NULL,
     home TEXT NOT NULL, away TEXT NOT NULL, outcome TEXT NOT NULL,
-    close_time TEXT, expected_expiration_time TEXT, fetched_at TEXT NOT NULL
+    kickoff_utc TEXT, close_time TEXT, expected_expiration_time TEXT, fetched_at TEXT NOT NULL
 );
 CREATE TABLE IF NOT EXISTS kalshi_snapshots (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -29,6 +29,27 @@ CREATE TABLE IF NOT EXISTS kalshi_snapshots (
     yes_bid REAL, yes_ask REAL, yes_bid_size REAL, yes_ask_size REAL, last_price REAL
 );
 CREATE INDEX IF NOT EXISTS ix_snap_event ON kalshi_snapshots (event_ticker, snapshot_at);
+CREATE TABLE IF NOT EXISTS estimates (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    window_id TEXT NOT NULL, event_ticker TEXT NOT NULL, league TEXT NOT NULL,
+    home TEXT NOT NULL, away TEXT NOT NULL, kickoff_utc TEXT NOT NULL,
+    estimated_at TEXT NOT NULL, snapshot_at TEXT NOT NULL,
+    model TEXT NOT NULL, effort TEXT NOT NULL, prompt_version TEXT NOT NULL, prompt_sha256 TEXT NOT NULL,
+    inputs_json TEXT NOT NULL, raw_response TEXT,
+    status TEXT NOT NULL, reject_reason TEXT,
+    p_home REAL, p_draw REAL, p_away REAL, confidence_note TEXT, key_factors_json TEXT,
+    k_home REAL NOT NULL, k_draw REAL NOT NULL, k_away REAL NOT NULL,
+    baseline_version TEXT NOT NULL, b_home REAL NOT NULL, b_draw REAL NOT NULL, b_away REAL NOT NULL,
+    UNIQUE (window_id, event_ticker)
+);
+CREATE TABLE IF NOT EXISTS paper_trades (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    window_id TEXT NOT NULL, trade_date TEXT NOT NULL, traded_at TEXT NOT NULL,
+    ticker TEXT NOT NULL, event_ticker TEXT NOT NULL, outcome TEXT NOT NULL, side TEXT NOT NULL,
+    price REAL NOT NULL, fee REAL NOT NULL, edge REAL NOT NULL, depth REAL NOT NULL,
+    prompt_version TEXT NOT NULL,
+    UNIQUE (window_id, trade_date)
+);
 CREATE TABLE IF NOT EXISTS market_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     logged_at TEXT NOT NULL, event_ticker TEXT NOT NULL, action TEXT NOT NULL, reason TEXT

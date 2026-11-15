@@ -1,6 +1,7 @@
 """Group Kalshi match markets into events, snapshot quotes, derive implied probabilities."""
 import re
 from collections import defaultdict
+from datetime import datetime, timedelta
 
 from ..data.db import log_market, utcnow
 from ..data.teams import UnknownTeam, canonical
@@ -49,6 +50,12 @@ def build_event(event_ticker, markets):
     return {"event_ticker": event_ticker, "home": home, "away": away, "outcomes": outcomes}
 
 
+def kickoff_utc(market, offset_minutes):
+    """Kalshi does not publish kickoff; expected expiration is kickoff plus a fixed offset."""
+    exp = datetime.fromisoformat(market["expected_expiration_time"].replace("Z", "+00:00"))
+    return (exp - timedelta(minutes=offset_minutes)).isoformat(timespec="seconds")
+
+
 def implied_probs(quotes, max_spread):
     """quotes: {outcome: (yes_bid, yes_ask)} -> {outcome: p}, midpoints normalised to sum to 1.
 
@@ -65,7 +72,7 @@ def implied_probs(quotes, max_spread):
     return {o: p / total for o, p in mids.items()}
 
 
-def snapshot_league(conn, client, league, series_ticker, max_spread):
+def snapshot_league(conn, client, league, series_ticker, max_spread, kickoff_offset_minutes=180):
     """Discover open match markets, store a quote snapshot, return usable events.
 
     Every event is logged as 'snapshot' or 'skip' with a reason.
@@ -79,13 +86,16 @@ def snapshot_league(conn, client, league, series_ticker, max_spread):
             log_market(conn, event_ticker, "skip", str(s))
             continue
         quotes = {}
+        ev["league"] = league
+        ev["kickoff_utc"] = kickoff_utc(mkts[0], kickoff_offset_minutes)
         for outcome, mk in ev["outcomes"].items():
             bid, ask = _f(mk, "yes_bid_dollars"), _f(mk, "yes_ask_dollars")
             quotes[outcome] = (bid, ask)
+            ev.setdefault("asks", {})[outcome] = (ask, _f(mk, "yes_ask_size_fp"))
             conn.execute(
-                "INSERT OR REPLACE INTO kalshi_markets VALUES (?,?,?,?,?,?,?,?,?)",
+                "INSERT OR REPLACE INTO kalshi_markets VALUES (?,?,?,?,?,?,?,?,?,?)",
                 (mk["ticker"], event_ticker, league, ev["home"], ev["away"], outcome,
-                 mk.get("close_time"), mk.get("expected_expiration_time"), now),
+                 ev["kickoff_utc"], mk.get("close_time"), mk.get("expected_expiration_time"), now),
             )
             conn.execute(
                 "INSERT INTO kalshi_snapshots (ticker, event_ticker, snapshot_at, yes_bid, yes_ask,"

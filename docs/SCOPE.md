@@ -25,16 +25,19 @@ If the gate isn't met: change league or features and start a new window. **Never
 ## Phase 1 — Paper-trading lab (in scope now)
 
 ### 1. Data pipeline (`src/data`)
-- Fixtures, results, team-level xG, and available lineup/injury info for every configured league
+- Fixtures, results, team-level shot data (xG when a source exists), and available lineup/injury info for every configured league
 - **Build order: EPL end-to-end first** (sections 1–5 working), then add the other leagues. League list lives in `config.yaml`; adding a league must not require code changes beyond a source adapter.
 - Historical bookmaker closing odds as a secondary benchmark
 - Store everything in SQLite with fetch timestamps
 - Write the module to be reusable by the separate FPL app
 
-**DECIDED D1 — data sources (Brendan, 2026-11-15).**
-- Fixtures/results: football-data.org free tier (~10 requests/min).
-- xG: Understat, scraped at low frequency (about one request per league per day). No official API and terms not confirmed; accepted for now, to be revisited.
-- Closing odds: football-data.co.uk season CSVs, market-average closing odds (`AvgCH/AvgCD/AvgCA`) with the margin removed. Pinnacle closing columns are not in the 2026/27 files.
+**DECIDED D1 — data sources (Brendan, 2026-11-15; revised same day).**
+- Fixtures, home/away and kickoff: taken from Kalshi itself. Home/away order comes from the market rules text; kickoff = Kalshi expected-expiration time minus 180 minutes. Both matched 70 of 70 played EPL matches. Behaviour on rescheduled matches is not yet observed.
+- Results, shots and shots on target: football-data.co.uk season CSVs.
+- Closing odds: the same CSVs, market-average closing odds (`AvgCH/AvgCD/AvgCA`) with the margin removed. Pinnacle closing columns are not in the 2026/27 files.
+- xG: **none for now.** Understat has been offline since about 2 Nov 2026 with no return date; shots and shots on target stand in. Whether to buy a licensed xG feed (e.g. Sportmonks) is decided **before the first window is frozen**, because changing features afterwards costs a window.
+- Dropped: football-data.org (flagged by Brendan's antivirus; no longer needed).
+- Known absences (injuries/suspensions): no source yet. The estimator input says so explicitly.
 
 **DECIDED D2 — league list (Brendan, 2026-11-15).** EPL, La Liga, Bundesliga, Serie A, Ligue 1 (~48 matches/week). A league qualifies only if (a) Kalshi lists its match markets with usable order-book depth, and (b) the D1 sources provide xG and results for it.
 - Rejected for now: Championship (no xG source), MLS (off-season, no xG source), Champions League (no xG or closing-odds source). All three are listed on Kalshi and can be reconsidered in a later window if an xG source is added.
@@ -47,13 +50,13 @@ If the gate isn't met: change league or features and start a new window. **Never
 - Confirm from current docs which endpoints are public vs. authenticated
 
 ### 3. Estimator (`src/estimator`)
-- One Claude API call per match with structured input: form, xG, table position, home/away, known absences
+- One Claude API call per match with structured input: form, shots / shots on target (xG when a source exists), table position, home/away, known absences
 - Output strict JSON: `{"p_home": , "p_draw": , "p_away": , "confidence_note": "", "key_factors": []}`
 - Validate: probabilities sum to 1 ± 0.01, each between 0.01 and 0.99. Reject and log on failure; don't silently fix.
 - Model name and prompt version come from config and are stored with every estimate
 
 ### 3b. Baseline model (`src/estimator/baseline.py`, added 2026-11-15)
-- A simple independent-Poisson model: team attack/defence strengths from rolling xG for and against, plus a home-advantage term, giving `p_home / p_draw / p_away`
+- A simple independent-Poisson model: team attack/defence strengths from shots on target for and against (xG when a source exists), plus a home-advantage term, giving `p_home / p_draw / p_away`
 - Uses only the same stored inputs the Claude estimator sees; no market prices
 - Runs on every match Claude estimates, at the same timestamp; parameters frozen per window and versioned like the prompt
 - Scored exactly like Claude (section 5). It never trades and is **not** part of the go-live gate; its job is to show whether Claude adds anything over arithmetic

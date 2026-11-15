@@ -5,6 +5,30 @@ season: 2026            # season start year (2026 = 2026/27)
 kalshi:
   base_url: https://api.elections.kalshi.com/trade-api/v2
   max_spread: 0.05      # frozen per evaluation window (SCOPE section 2)
+  kickoff_offset_minutes: 180   # Kalshi expected expiration = kickoff + this (verified 70/70 EPL)
+  taker_fee_rate: 0.07  # fee = rate * price * (1 - price), rounded up to the cent.
+                        # UNVERIFIED against Kalshi's fee schedule PDF - confirm before freezing.
+
+# One evaluation window. Prompt, model, threshold, max_spread and baseline are frozen while frozen: true.
+window:
+  id: w1
+  frozen: false
+  threshold: 0.08
+  estimate_horizon_hours: 36    # a match is estimated once, on the first run inside this horizon
+
+estimator:
+  model: claude-opus-5-5
+  effort: high
+  max_tokens: 16000
+  prompt_version: v1
+
+baseline:
+  version: poisson-sot-v1
+  shrink_k: 5
+
+score:
+  bootstrap_samples: 10000
+  seed: 20261115
 
 # Build order: EPL end-to-end first. Flip `enabled` to add a league.
 leagues:
