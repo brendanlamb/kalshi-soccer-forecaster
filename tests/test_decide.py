@@ -62,3 +62,12 @@ def test_depth_below_one_contract_is_skipped_and_logged():
     a = ev("A", {"home": (0.40, 0.5)})
     assert run(conn, [(a, {"home": 0.9})]) is None
     assert "depth" in conn.execute("SELECT reason FROM market_log").fetchone()[0]
+
+
+def test_event_fee_rate_overrides_default():
+    conn = connect(":memory:")
+    a = ev("A", {"home": (0.50, 100.0)})
+    a["fee_rate"] = 0.14                      # a series with a 2x fee multiplier: fee 4c, not 2c
+    assert run(conn, [(a, {"home": 0.61})]) is None                              # edge 0.07
+    assert run(conn, [(a, {"home": 0.62})], day="2026-11-22") == ("A", "home")   # edge 0.08
+    assert conn.execute("SELECT fee FROM paper_trades").fetchone()[0] == 0.04

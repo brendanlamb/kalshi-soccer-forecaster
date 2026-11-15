@@ -57,6 +57,9 @@ class FakeClient:
     def open_markets(self, series_ticker):
         return self.markets
 
+    def fee_multiplier(self, series_ticker):
+        return 1.0
+
 
 def test_snapshot_logs_every_event_including_skips():
     wide = [mk("SUN", "Sunderland", "0.30", "0.45", "EV2"), mk("TIE", "Tie", "0.25", "0.27", "EV2"),

@@ -58,7 +58,9 @@ def run(cfg, conn, kalshi, claude, now=None):
         fdcouk.refresh(conn, league, lg["fdcouk"], cfg["season"])
         events = snapshot_league(conn, kalshi, league, lg["kalshi_series"], cfg["kalshi"]["max_spread"],
                                  cfg["kalshi"]["kickoff_offset_minutes"])
+        fee_rate = cfg["kalshi"]["taker_fee_rate"] * kalshi.fee_multiplier(lg["kalshi_series"])
         for event in events:
+            event["fee_rate"] = fee_rate
             reason = due(event, now, win["estimate_horizon_hours"])
             if reason is None and conn.execute(
                     "SELECT 1 FROM estimates WHERE window_id = ? AND event_ticker = ?",
@@ -83,7 +85,34 @@ def run(cfg, conn, kalshi, claude, now=None):
     return {"estimated": len(estimated), "paper_trade": traded}
 
 
+class DryRunClaude:
+    """Stands in for the Claude API: returns fixed base-rate probabilities. For install checks only."""
+
+    def __init__(self):
+        self.messages = self
+
+    def create(self, **kwargs):
+        from types import SimpleNamespace
+        text = json.dumps({"p_home": 0.45, "p_draw": 0.27, "p_away": 0.28,
+                           "confidence_note": "dry run", "key_factors": ["dry run"]})
+        return SimpleNamespace(content=[SimpleNamespace(type="text", text=text)], stop_reason="end_turn")
+
+
+def dry_run(cfg):
+    """Exercise every step against live Kalshi and results data. No API key, nothing saved."""
+    conn = connect(":memory:")
+    result = run(cfg, conn, KalshiClient(cfg["kalshi"]["base_url"]), DryRunClaude())
+    print("DRY RUN - no Claude call was made and nothing was saved.")
+    print(json.dumps(result))
+    for r in conn.execute("SELECT action, COUNT(*) AS n FROM market_log GROUP BY action ORDER BY n DESC"):
+        print(f"  {r['action']}: {r['n']}")
+    print(f"  results loaded: {conn.execute('SELECT COUNT(*) FROM results').fetchone()[0]}")
+
+
 def main():
+    import sys
+    if "--dry-run" in sys.argv:
+        return dry_run(load_config())
     import anthropic
     load_env()
     cfg = load_config()

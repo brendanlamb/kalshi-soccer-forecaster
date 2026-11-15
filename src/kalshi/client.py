@@ -18,6 +18,13 @@ class KalshiClient:
             time.sleep(2 ** attempt)
         resp.raise_for_status()
 
+    def fee_multiplier(self, series_ticker):
+        """The series' fee multiplier. Raises if the fee model is not the quadratic one we compute."""
+        series = self._get(f"/series/{series_ticker}", None)["series"]
+        if not str(series.get("fee_type", "")).startswith("quadratic"):
+            raise ValueError(f"{series_ticker}: unsupported fee_type {series.get('fee_type')!r}")
+        return float(series["fee_multiplier"])
+
     def open_markets(self, series_ticker):
         markets, cursor = [], None
         while True:

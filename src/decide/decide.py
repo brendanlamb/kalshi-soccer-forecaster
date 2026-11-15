@@ -16,13 +16,16 @@ def edge(p_model, ask, rate):
 
 
 def candidates(estimated, rate):
-    """estimated: [(event, probs)] -> [(edge, event, outcome)] for outcomes with depth >= 1 at the ask."""
+    """estimated: [(event, probs)] -> [(edge, event, outcome)] for outcomes with depth >= 1 at the ask.
+
+    An event's own "fee_rate" (base rate x its series' multiplier) overrides the default rate.
+    """
     out = []
     for event, probs in estimated:
         for outcome, (ask, size) in event["asks"].items():
             if ask is None or size is None or size < 1:
                 continue
-            out.append((edge(probs[outcome], ask, rate), event, outcome))
+            out.append((edge(probs[outcome], ask, event.get("fee_rate", rate)), event, outcome))
     return out
 
 
@@ -44,7 +47,8 @@ def decide(conn, estimated, window_id, threshold, rate, prompt_version, trade_da
                 "INSERT INTO paper_trades (window_id, trade_date, traded_at, ticker, event_ticker,"
                 " outcome, side, price, fee, edge, depth, prompt_version) VALUES (?,?,?,?,?,?,?,?,?,?,?,?)",
                 (window_id, trade_date, utcnow(), event["outcomes"][outcome]["ticker"],
-                 event["event_ticker"], outcome, "yes", ask, fee_per_contract(ask, rate), e, size,
+                 event["event_ticker"], outcome, "yes", ask,
+                 fee_per_contract(ask, event.get("fee_rate", rate)), e, size,
                  prompt_version),
             )
             traded = (event["event_ticker"], outcome)
