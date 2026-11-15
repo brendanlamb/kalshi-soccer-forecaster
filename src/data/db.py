@@ -50,6 +50,11 @@ CREATE TABLE IF NOT EXISTS paper_trades (
     prompt_version TEXT NOT NULL,
     UNIQUE (window_id, trade_date)
 );
+CREATE TABLE IF NOT EXISTS run_log (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    job TEXT NOT NULL, run_date TEXT NOT NULL, started_at TEXT NOT NULL,
+    status TEXT NOT NULL, detail TEXT
+);
 CREATE TABLE IF NOT EXISTS market_log (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     logged_at TEXT NOT NULL, event_ticker TEXT NOT NULL, action TEXT NOT NULL, reason TEXT

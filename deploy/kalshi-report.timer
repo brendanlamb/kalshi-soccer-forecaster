@@ -1,0 +1,9 @@
+[Unit]
+Description=Write the weekly review every Tuesday at 09:00 UTC
+
+[Timer]
+OnCalendar=Tue *-*-* 09:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

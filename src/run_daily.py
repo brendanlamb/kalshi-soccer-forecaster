@@ -10,6 +10,7 @@ from .data.db import connect, log_market, utcnow
 from .decide.decide import decide
 from .estimator import baseline, features
 from .estimator.estimator import OUTCOMES, estimate
+from .jobs import run_job
 from .kalshi.client import KalshiClient
 from .kalshi.markets import snapshot_league
 
@@ -87,7 +88,8 @@ def main():
     load_env()
     cfg = load_config()
     conn = connect(str(ROOT / cfg["db_path"]))
-    print(json.dumps(run(cfg, conn, KalshiClient(cfg["kalshi"]["base_url"]), anthropic.Anthropic())))
+    kalshi, claude = KalshiClient(cfg["kalshi"]["base_url"]), anthropic.Anthropic()
+    print(json.dumps(run_job(conn, "daily", lambda: run(cfg, conn, kalshi, claude))))
 
 
 if __name__ == "__main__":

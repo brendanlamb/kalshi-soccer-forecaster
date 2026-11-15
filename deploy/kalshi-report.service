@@ -1,0 +1,7 @@
+[Unit]
+Description=Kalshi soccer forecaster - weekly review
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/kalshi-soccer-forecaster
+ExecStart=%h/kalshi-soccer-forecaster/.venv/bin/python -m src.report.weekly

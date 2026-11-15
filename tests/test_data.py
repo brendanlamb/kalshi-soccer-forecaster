@@ -41,7 +41,7 @@ def test_store_keeps_results_without_odds():
 def test_unknown_team_raises():
     assert canonical("Brighton & Hove Albion FC") == "Brighton"
     with pytest.raises(UnknownTeam):
-        canonical("Real Madrid")
+        canonical("Wrexham")
 
 
 def _event(kickoff):
@@ -85,3 +85,9 @@ def test_baseline_uses_shots_on_target_strength():
 
 def test_baseline_falls_back_with_little_data():
     assert baseline.predict([], "A", "B") == baseline.outcome_probs(1.5, 1.2)
+
+
+def test_fc_suffix_is_only_stripped_when_the_full_name_is_unknown():
+    assert canonical("Paris FC") == "Paris FC"
+    assert canonical("Arsenal FC") == "Arsenal"
+    assert canonical("Paris SG") == "PSG"

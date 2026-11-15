@@ -1,0 +1,9 @@
+[Unit]
+Description=Kalshi soccer forecaster - refresh results and score the window
+Wants=network-online.target
+After=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=%h/kalshi-soccer-forecaster
+ExecStart=%h/kalshi-soccer-forecaster/.venv/bin/python -m src.settle

@@ -67,25 +67,35 @@ def _summary(matches, samples, seed):
     }
 
 
-def score_window(conn, window_id, samples=10000, seed=0):
-    """Score every settled, successfully estimated match in a window (traded or not)."""
-    matches, outcome_by_event, pairs = [], {}, []
+def scored_matches(conn, window_id):
+    """One dict per settled, successfully estimated match (traded or not)."""
+    matches = []
     for est in conn.execute("SELECT * FROM estimates WHERE window_id = ? AND status = 'ok'", (window_id,)):
         res = _result_for(conn, est)
         if res is None:
             continue
         outcome = _outcome(res)
-        outcome_by_event[est["event_ticker"]] = outcome
         model = {o: est[f"p_{o}"] for o in OUTCOMES}
+        kalshi = {o: est[f"k_{o}"] for o in OUTCOMES}
         closing = {o: res[f"c_{o}"] for o in OUTCOMES} if res["c_home"] is not None else None
         matches.append({
             "league": est["league"], "event_ticker": est["event_ticker"],
-            "model": brier(model, outcome),
-            "kalshi": brier({o: est[f"k_{o}"] for o in OUTCOMES}, outcome),
+            "home": est["home"], "away": est["away"], "kickoff_utc": est["kickoff_utc"],
+            "score": f"{res['home_goals']}-{res['away_goals']}", "outcome": outcome,
+            "p_model": model, "p_kalshi": kalshi,
+            "confidence_note": est["confidence_note"], "key_factors_json": est["key_factors_json"],
+            "model": brier(model, outcome), "kalshi": brier(kalshi, outcome),
             "baseline": brier({o: est[f"b_{o}"] for o in OUTCOMES}, outcome),
             "closing": brier(closing, outcome) if closing else None,
         })
-        pairs += [(model[o], 1 if o == outcome else 0) for o in OUTCOMES]
+    return matches
+
+
+def score_window(conn, window_id, samples=10000, seed=0):
+    """Score every settled, successfully estimated match in a window (traded or not)."""
+    matches = scored_matches(conn, window_id)
+    outcome_by_event = {m["event_ticker"]: m["outcome"] for m in matches}
+    pairs = [(m["p_model"][o], 1 if o == m["outcome"] else 0) for m in matches for o in OUTCOMES]
     trades = []
     for t in conn.execute("SELECT * FROM paper_trades WHERE window_id = ?", (window_id,)):
         if t["event_ticker"] in outcome_by_event:
