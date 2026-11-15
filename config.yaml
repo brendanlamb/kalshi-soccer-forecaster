@@ -1,0 +1,15 @@
+# Thresholds, sources and leagues. Secrets live in .env, never here.
+db_path: var/forecaster.sqlite
+season: 2026            # season start year (2026 = 2026/27)
+
+kalshi:
+  base_url: https://api.elections.kalshi.com/trade-api/v2
+  max_spread: 0.05      # frozen per evaluation window (SCOPE section 2)
+
+# Build order: EPL end-to-end first. Flip `enabled` to add a league.
+leagues:
+  EPL:        {enabled: true,  kalshi_series: KXEPLGAME,        fdorg: PL,  fdcouk: E0,  understat: EPL}
+  LaLiga:     {enabled: false, kalshi_series: KXLALIGAGAME,     fdorg: PD,  fdcouk: SP1, understat: La_liga}
+  Bundesliga: {enabled: false, kalshi_series: KXBUNDESLIGAGAME, fdorg: BL1, fdcouk: D1,  understat: Bundesliga}
+  SerieA:     {enabled: false, kalshi_series: KXSERIEAGAME,     fdorg: SA,  fdcouk: I1,  understat: Serie_A}
+  Ligue1:     {enabled: false, kalshi_series: KXLIGUE1GAME,     fdorg: FL1, fdcouk: F1,  understat: Ligue_1}
