@@ -17,6 +17,7 @@ window:
   frozen: false
   threshold: 0.08
   estimate_horizon_hours: 36    # a match is estimated once, on the first run inside this horizon
+  run_hour_utc: 8               # must match deploy/kalshi-daily.timer; used by the price replay
 
 estimator:
   model: claude-opus-5-5
