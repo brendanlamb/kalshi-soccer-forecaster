@@ -40,7 +40,23 @@ CREATE TABLE IF NOT EXISTS estimates (
     p_home REAL, p_draw REAL, p_away REAL, confidence_note TEXT, key_factors_json TEXT,
     k_home REAL NOT NULL, k_draw REAL NOT NULL, k_away REAL NOT NULL,
     baseline_version TEXT NOT NULL, b_home REAL NOT NULL, b_draw REAL NOT NULL, b_away REAL NOT NULL,
+    input_tokens INTEGER, output_tokens INTEGER,
     UNIQUE (window_id, event_ticker)
+);
+CREATE TABLE IF NOT EXISTS season_tables (
+    league TEXT NOT NULL, season INTEGER NOT NULL, division TEXT NOT NULL, team TEXT NOT NULL,
+    position INTEGER NOT NULL, played INTEGER NOT NULL, points INTEGER NOT NULL,
+    goal_difference INTEGER NOT NULL, fetched_at TEXT NOT NULL,
+    PRIMARY KEY (league, season, division, team)
+);
+CREATE TABLE IF NOT EXISTS backtest_estimates (
+    run_id TEXT NOT NULL, prompt_version TEXT NOT NULL,
+    league TEXT NOT NULL, match_date TEXT NOT NULL, home TEXT NOT NULL, away TEXT NOT NULL,
+    estimated_at TEXT NOT NULL, model TEXT NOT NULL, effort TEXT NOT NULL, prompt_sha256 TEXT NOT NULL,
+    inputs_json TEXT NOT NULL, raw_response TEXT, status TEXT NOT NULL, reject_reason TEXT,
+    p_home REAL, p_draw REAL, p_away REAL, confidence_note TEXT,
+    input_tokens INTEGER, output_tokens INTEGER,
+    PRIMARY KEY (run_id, prompt_version, league, match_date, home, away)
 );
 CREATE TABLE IF NOT EXISTS paper_trades (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -72,7 +88,17 @@ def connect(path):
     conn = sqlite3.connect(path)
     conn.row_factory = sqlite3.Row
     conn.executescript(SCHEMA)
+    _migrate(conn)
     return conn
+
+
+def _migrate(conn):
+    """Add columns introduced after a database was created. Existing rows keep NULL."""
+    have = {r[1] for r in conn.execute("PRAGMA table_info(estimates)")}
+    for col in ("input_tokens", "output_tokens"):
+        if col not in have:
+            conn.execute(f"ALTER TABLE estimates ADD COLUMN {col} INTEGER")
+    conn.commit()
 
 
 def log_market(conn, event_ticker, action, reason=None):

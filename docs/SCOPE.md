@@ -54,6 +54,9 @@ If the gate isn't met: change league or features and start a new window. **Never
 - Output strict JSON: `{"p_home": , "p_draw": , "p_away": , "confidence_note": "", "key_factors": []}`
 - Validate: probabilities sum to 1 ± 0.01, each between 0.01 and 0.99. Reject and log on failure; don't silently fix.
 - Model name and prompt version come from config and are stored with every estimate
+- Each prompt version has a fixed input spec (`INPUT_SPEC` in `src/estimator/estimator.py`). v1: season form and shots. v2: adds each team's previous-season finish and promotion status (football-data.co.uk, previous season's top and second divisions)
+- Token counts are stored with every estimate so cost per match is measured, not guessed
+- **Prompt development happens before a window is frozen**, on a backtest of the current season's played matches scored against bookmaker closing odds (`python -m src.backtest`). The backtest never counts toward the gate; the frozen live window is the out-of-sample test
 
 ### 3b. Baseline model (`src/estimator/baseline.py`, added 2026-11-15)
 - A simple independent-Poisson model: team attack/defence strengths from shots on target for and against (xG when a source exists), plus a home-advantage term, giving `p_home / p_draw / p_away`

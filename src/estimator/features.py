@@ -58,7 +58,22 @@ def table(results):
                    "goal_difference": t[team]["goal_difference"]} for i, team in enumerate(order)}
 
 
-def build(conn, event):
+def last_season(conn, league, team, season):
+    """The team's previous-season finish: top flight, or the division below if promoted."""
+    rows = conn.execute("SELECT * FROM season_tables WHERE league = ? AND season = ? AND team = ?",
+                        (league, season - 1, team)).fetchall()
+    if not rows:
+        return "not available"
+    r = sorted(rows, key=lambda r: r["division"] != "top")[0]
+    division = "same division (top flight)" if r["division"] == "top" else "one division lower (promoted)"
+    teams = conn.execute("SELECT COUNT(*) FROM season_tables WHERE league = ? AND season = ? AND division = ?",
+                         (league, season - 1, r["division"])).fetchone()[0]
+    return {"division": division, "position": r["position"], "of_teams": teams, "played": r["played"],
+            "points": r["points"], "goal_difference": r["goal_difference"]}
+
+
+def build(conn, event, context=False, season=None):
+    """context=True adds each team's previous-season finish (prompt v2 and later)."""
     results = prior_results(conn, event["league"], event["kickoff_utc"])
     tbl = table(results)
     teams = {}
@@ -71,6 +86,8 @@ def build(conn, event):
             "venue_averages": _averages([r for r in rows if r["venue"] == venue]),
             "last_matches": rows[-FORM_MATCHES:],
         }
+        if context:
+            teams[role]["last_season"] = last_season(conn, event["league"], team, season)
     return {
         "league": event["league"],
         "kickoff_utc": event["kickoff_utc"],

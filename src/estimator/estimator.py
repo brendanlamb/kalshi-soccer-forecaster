@@ -16,6 +16,14 @@ SCHEMA = {
 }
 
 
+# Which inputs each prompt version is given. Frozen with the prompt: never change an existing entry.
+INPUT_SPEC = {"v1": {"context": False}, "v2": {"context": True}}
+
+
+def input_spec(version):
+    return INPUT_SPEC[version]
+
+
 class Rejected(Exception):
     pass
 
@@ -49,7 +57,7 @@ def validate(raw_text):
 
 
 def call_claude(client, cfg, prompt, inputs):
-    """Return (raw_text, stop_reason). No model fallback: one window, one model."""
+    """Return (raw_text, stop_reason, (input_tokens, output_tokens)). No model fallback."""
     response = client.messages.create(
         model=cfg["model"],
         max_tokens=cfg["max_tokens"],
@@ -58,16 +66,19 @@ def call_claude(client, cfg, prompt, inputs):
         output_config={"effort": cfg["effort"], "format": {"type": "json_schema", "schema": SCHEMA}},
     )
     text = next((b.text for b in response.content if b.type == "text"), None)
-    return text, response.stop_reason
+    usage = getattr(response, "usage", None)
+    tokens = (getattr(usage, "input_tokens", None), getattr(usage, "output_tokens", None))
+    return text, response.stop_reason, tokens
 
 
 def estimate(client, cfg, inputs):
     """Return a dict with status 'ok' or 'rejected' plus everything needed to reproduce the call."""
     prompt, sha = load_prompt(cfg["prompt_version"])
     out = {"model": cfg["model"], "effort": cfg["effort"], "prompt_version": cfg["prompt_version"],
-           "prompt_sha256": sha, "raw_response": None, "status": "rejected", "reject_reason": None}
+           "prompt_sha256": sha, "raw_response": None, "status": "rejected", "reject_reason": None,
+           "input_tokens": None, "output_tokens": None}
     try:
-        raw, stop_reason = call_claude(client, cfg, prompt, inputs)
+        raw, stop_reason, (out["input_tokens"], out["output_tokens"]) = call_claude(client, cfg, prompt, inputs)
         out["raw_response"] = raw
         if stop_reason != "end_turn":
             raise Rejected(f"stop_reason={stop_reason}")

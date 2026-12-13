@@ -63,3 +63,11 @@ def canonical(name):
         if k in _ALIASES:
             return _ALIASES[k]
     raise UnknownTeam(name)
+
+
+def canonical_or_raw(name):
+    """For other divisions and past seasons: unknown clubs keep their source spelling."""
+    try:
+        return canonical(name)
+    except UnknownTeam:
+        return name.strip()

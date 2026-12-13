@@ -9,7 +9,7 @@ from .data import fdcouk
 from .data.db import connect, log_market, utcnow
 from .decide.decide import decide
 from .estimator import baseline, features
-from .estimator.estimator import OUTCOMES, estimate
+from .estimator.estimator import OUTCOMES, estimate, input_spec
 from .jobs import run_job
 from .kalshi.client import KalshiClient
 from .kalshi.markets import snapshot_league
@@ -39,14 +39,16 @@ def store_estimate(conn, window_id, event, inputs, est, base, base_version):
         "INSERT INTO estimates (window_id, event_ticker, league, home, away, kickoff_utc, estimated_at,"
         " snapshot_at, model, effort, prompt_version, prompt_sha256, inputs_json, raw_response, status,"
         " reject_reason, p_home, p_draw, p_away, confidence_note, key_factors_json, k_home, k_draw, k_away,"
-        " baseline_version, b_home, b_draw, b_away) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
+        " baseline_version, b_home, b_draw, b_away, input_tokens, output_tokens)"
+        " VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)",
         (window_id, event["event_ticker"], event["league"], event["home"], event["away"],
          event["kickoff_utc"], utcnow(), event["snapshot_at"], est["model"], est["effort"],
          est["prompt_version"], est["prompt_sha256"], json.dumps(inputs, sort_keys=True),
          est["raw_response"], est["status"], est["reject_reason"],
          *(probs.get(o) for o in OUTCOMES), est.get("confidence_note"),
          json.dumps(est.get("key_factors")) if est.get("key_factors") is not None else None,
-         *(event["implied"][o] for o in OUTCOMES), base_version, *(base[o] for o in OUTCOMES)),
+         *(event["implied"][o] for o in OUTCOMES), base_version, *(base[o] for o in OUTCOMES),
+         est["input_tokens"], est["output_tokens"]),
     )
 
 
@@ -56,6 +58,8 @@ def run(cfg, conn, kalshi, claude, now=None):
     estimated = []
     for league, lg in enabled_leagues(cfg).items():
         fdcouk.refresh(conn, league, lg["fdcouk"], cfg["season"])
+        fdcouk.refresh_previous_season(conn, league, [("top", lg["fdcouk"]), ("lower", lg["fdcouk_lower"])],
+                                       cfg["season"])
         events = snapshot_league(conn, kalshi, league, lg["kalshi_series"], cfg["kalshi"]["max_spread"],
                                  cfg["kalshi"]["kickoff_offset_minutes"])
         fee_rate = cfg["kalshi"]["taker_fee_rate"] * kalshi.fee_multiplier(lg["kalshi_series"])
@@ -69,7 +73,8 @@ def run(cfg, conn, kalshi, claude, now=None):
             if reason:
                 log_market(conn, event["event_ticker"], "skip", reason)
                 continue
-            inputs = features.build(conn, event)
+            inputs = features.build(conn, event, season=cfg["season"],
+                                    **input_spec(est_cfg["prompt_version"]))
             base = baseline.predict_event(conn, event, base_cfg["shrink_k"])
             est = estimate(claude, est_cfg, inputs)
             store_estimate(conn, win["id"], event, inputs, est, base, base_cfg["version"])
