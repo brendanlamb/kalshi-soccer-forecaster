@@ -41,3 +41,11 @@ leagues:
   Bundesliga: {enabled: false, kalshi_series: KXBUNDESLIGAGAME, fdcouk: D1,  fdcouk_lower: D2}
   SerieA:     {enabled: false, kalshi_series: KXSERIEAGAME,     fdcouk: I1,  fdcouk_lower: I2}
   Ligue1:     {enabled: false, kalshi_series: KXLIGUE1GAME,     fdcouk: F1,  fdcouk_lower: F2}
+
+  # Second divisions: in the config for the market-sharpness screen only (python -m src.screen).
+  # Enabling one for estimates would revisit decision D2 in SCOPE.md.
+  Championship:   {enabled: false, kalshi_series: KXEFLCHAMPIONSHIPGAME, fdcouk: E1}
+  SerieB:         {enabled: false, kalshi_series: KXSERIEBGAME,          fdcouk: I2}
+  Bundesliga2:    {enabled: false, kalshi_series: KXBUNDESLIGA2GAME,     fdcouk: D2}
+  LaLiga2:        {enabled: false, kalshi_series: KXLALIGA2GAME,         fdcouk: SP2}
+  Ligue2:         {enabled: false, kalshi_series: KXLIGUE2GAME,          fdcouk: F2}

@@ -41,7 +41,7 @@ def test_store_keeps_results_without_odds():
 def test_unknown_team_raises():
     assert canonical("Brighton & Hove Albion FC") == "Brighton"
     with pytest.raises(UnknownTeam):
-        canonical("Wrexham")
+        canonical("Atlantis Rovers")
 
 
 def _event(kickoff):

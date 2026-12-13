@@ -25,6 +25,23 @@ _ALIASES = {
     # Ligue 1
     "brest": "Stade Brest 29", "paris sg": "PSG", "rennes": "Stade Rennais",
     "strasbourg": "Strasbourg Alsace",
+    # Championship (Kalshi uses both short and full names across seasons)
+    "birmingham city": "Birmingham", "blackburn rovers": "Blackburn", "charlton athletic": "Charlton",
+    "derby county": "Derby", "leicester city": "Leicester", "norwich city": "Norwich",
+    "preston north end": "Preston", "queens park rangers": "QPR", "stoke city": "Stoke",
+    "swansea city": "Swansea", "west bromwich": "West Brom", "west bromwich albion": "West Brom",
+    "wolverhampton": "Wolves", "sheffield weds": "Sheffield Wednesday", "oxford": "Oxford United",
+    # Serie B
+    "juve stabia": "Stabia", "sudtirol": "Sudtirol Bolzano", "verona": "Hellas Verona",
+    "vicenza": "L.R. Vicenza", "virtus entella": "Entella",
+    # 2. Bundesliga
+    "fortuna dusseldorf": "Dusseldorf", "preußen münster": "Munster", "preussen munster": "Munster",
+    "holstein kiel": "Kiel", "nurnberg": "Nuremberg", "st pauli": "St. Pauli",
+    # LaLiga 2
+    "celta b": "Celta Fortuna", "sociedad b": "Real Sociedad B", "sp gijon": "Gijon",
+    # Ligue 2
+    "clermont": "Clermont Foot", "laval": "Stade Lavallois", "nancy": "Nancy-Lorraine",
+    "sochaux": "Sochaux-Montbeliard", "st etienne": "Saint-Etienne",
 }
 _CANONICAL = [
     "Arsenal", "Aston Villa", "Bournemouth", "Brentford", "Brighton", "Chelsea", "Coventry",
@@ -47,6 +64,28 @@ _CANONICAL = [
     "Angers", "Auxerre", "Le Havre", "Le Mans", "Lens", "Lille", "Lorient", "Lyon", "Marseille",
     "Monaco", "Nice", "PSG", "Paris FC", "Stade Brest 29", "Stade Rennais", "Strasbourg Alsace",
     "Toulouse", "Troyes",
+    # Championship
+    "Birmingham", "Blackburn", "Bolton", "Bristol City", "Burnley", "Cardiff", "Charlton", "Derby",
+    "Leicester", "Lincoln", "Middlesbrough", "Millwall", "Norwich", "Oxford United", "Portsmouth",
+    "Preston", "QPR", "Sheffield United", "Sheffield Wednesday", "Southampton", "Stoke", "Swansea",
+    "Watford", "West Brom", "West Ham", "Wolves", "Wrexham",
+    # Serie B
+    "Arezzo", "Ascoli", "Avellino", "Bari", "Benevento", "Carrarese", "Catanzaro", "Cesena",
+    "Cremonese", "Empoli", "Entella", "Hellas Verona", "L.R. Vicenza", "Mantova", "Modena", "Padova",
+    "Palermo", "Pescara", "Pisa", "Reggiana", "Sampdoria", "Spezia", "Stabia", "Sudtirol Bolzano",
+    # 2. Bundesliga
+    "Bielefeld", "Bochum", "Braunschweig", "Cottbus", "Darmstadt", "Dresden", "Dusseldorf",
+    "Greuther Furth", "Hannover", "Heidenheim", "Hertha", "Kaiserslautern", "Karlsruhe", "Kiel",
+    "Magdeburg", "Munster", "Nuremberg", "Osnabruck", "St. Pauli", "Wolfsburg",
+    # LaLiga 2
+    "Albacete", "Almeria", "Andorra", "Burgos", "Cadiz", "Castellon", "Celta Fortuna", "Ceuta",
+    "Cordoba", "Cultural Leonesa", "Eibar", "Eldense", "Gijon", "Girona", "Granada", "Huesca",
+    "Las Palmas", "Leganes", "Mallorca", "Mirandes", "Oviedo", "Real Sociedad B", "Sabadell",
+    "Tenerife", "Valladolid", "Zaragoza",
+    # Ligue 2
+    "Amiens", "Annecy", "Bastia", "Boulogne", "Clermont Foot", "Dijon", "Dunkerque", "Grenoble", "Guingamp", "Metz",
+    "Montpellier", "Nancy-Lorraine", "Nantes", "Pau", "Red Star", "Reims", "Rodez", "Saint-Etienne",
+    "Sochaux-Montbeliard", "Stade Lavallois",
 ]
 _BY_KEY = {c.lower(): c for c in _CANONICAL}
 

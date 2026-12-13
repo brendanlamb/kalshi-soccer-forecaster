@@ -75,6 +75,7 @@ def index_events(markets, offset_minutes):
             continue
         ev["kickoff"] = datetime.fromisoformat(kickoff_utc(mkts[0], offset_minutes))
         ev["archived"] = mkts[0]["_archived"]
+        ev["volume"] = sum(float(m.get("volume_fp") or m.get("volume") or 0) for m in mkts)
         idx[(ev["home"], ev["away"])].append(ev)
     return idx
 
@@ -85,11 +86,12 @@ def find_event(idx, home, away, match_date):
     return hits[0] if len(hits) == 1 else None
 
 
-def fetch_quotes(conn, client, cfg, league, series, rows):
+def fetch_quotes(conn, client, cfg, league, series, rows, idx=None):
     """Store one replay_quotes row per match (cached). Returns the number fetched."""
     conn.executescript(SCHEMA)
     win = cfg["window"]
-    idx = index_events(client.settled_markets(series), cfg["kalshi"]["kickoff_offset_minutes"])
+    if idx is None:
+        idx = index_events(client.settled_markets(series), cfg["kalshi"]["kickoff_offset_minutes"])
     n = 0
     for r in rows:
         key = (league, r["match_date"], r["home"], r["away"])
